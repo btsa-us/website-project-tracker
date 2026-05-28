@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website Project Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface2: #f5f5f5;
+    --border: rgba(0,0,0,0.10);
+    --border-med: rgba(0,0,0,0.18);
+    --text: #000000;
+    --text-muted: #222222;
+    --text-hint: #444444;
+    --green: #1D9E75; --green-bg: #e1f5ee; --green-text: #085041;
+    --blue: #378ADD;  --blue-bg: #e6f1fb;  --blue-text: #0C447C;
+    --purple: #7F77DD; --purple-bg: #eeedfe; --purple-text: #3C3489;
+    --amber: #BA7517;  --amber-bg: #faeeda;  --amber-text: #633806;
+    --red: #E24B4A;
+    --success-bg: #e1f5ee; --success-text: #085041;
+    --info-bg: #e6f1fb;    --info-text: #0C447C;
+    --warn-bg: #faeeda;    --warn-text: #633806;
+    --neutral-bg: #f0f0f0; --neutral-text: #333333;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border-med);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  header .subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+  header .spacer { flex: 1; }
+  header .last-updated {
+    font-size: 11px;
+    color: var(--text-hint);
+    font-family: 'DM Mono', monospace;
+  }
+  .main { padding: 28px 32px; max-width: 1100px; margin: 0 auto; }
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 0.5px solid var(--border-med);
+    margin-bottom: 24px;
+  }
+  .tab {
+    padding: 9px 20px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: color .15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab.active {
+    color: var(--text);
+    border-bottom: 2px solid var(--text);
+    font-weight: 500;
+  }
+  .tab svg { width: 14px; height: 14px; }
+  .meta-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .metric-label { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; font-family: 'DM Mono', monospace; letter-spacing: .02em; }
+  .metric-value { font-size: 24px; font-weight: 500; }
+  .phases { display: flex; flex-direction: column; gap: 8px; }
+  .phase-block {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-header:hover { background: var(--surface2); }
+  .phase-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .phase-title { font-size: 13px; font-weight: 500; flex: 1; }
+  .phase-range { font-size: 11px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .phase-chevron { font-size: 14px; color: var(--text-hint); transition: transform .2s; }
+  .phase-chevron.open { transform: rotate(180deg); }
+  .phase-body { border-top: 0.5px solid var(--border); }
+  .col-heads {
+    display: grid;
+    grid-template-columns: 1fr 120px 80px 90px 96px;
+    gap: 8px;
+    padding: 6px 16px;
+    font-size: 11px;
+    color: var(--text-hint);
+    border-bottom: 0.5px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: .02em;
+  }
+  .task-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 80px 90px 96px;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 16px;
+    border-bottom: 0.5px solid var(--border);
+    transition: background .1s;
+  }
+  .task-row:last-child { border-bottom: none; }
+  .task-row:hover { background: var(--surface2); }
+  .task-name { font-size: 13px; }
+  .task-owner { font-size: 12px; color: var(--text-muted); }
+  .task-date { font-size: 12px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .budget-cell input {
+    width: 100%;
+    background: none;
+    border: none;
+    border-bottom: 0.5px solid var(--border-med);
+    color: var(--text);
+    font-size: 12px;
+    padding: 1px 2px;
+    outline: none;
+    font-family: 'DM Mono', monospace;
+  }
+  .budget-cell input:focus { border-bottom-color: var(--blue); }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity .1s;
+  }
+  .badge:hover { opacity: .8; }
+  .b-done    { background: var(--success-bg); color: var(--success-text); }
+  .b-active  { background: var(--info-bg);    color: var(--info-text); }
+  .b-soon    { background: var(--warn-bg);    color: var(--warn-text); }
+  .b-pending { background: var(--neutral-bg); color: var(--neutral-text); }
+  .hint-row {
+    font-size: 11px;
+    color: var(--text-hint);
+    padding: 10px 16px 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Gantt */
+  .gantt-wrap { overflow-x: auto; }
+  .gantt-container { min-width: 700px; }
+  .gantt-header { display: flex; margin-bottom: 6px; }
+  .gantt-label-col { width: 160px; flex-shrink: 0; }
+  .gantt-weeks { display: flex; flex: 1; }
+  .gantt-week-cell {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-hint);
+    font-family: 'DM Mono', monospace;
+    padding: 2px 0;
+    border-left: 0.5px solid var(--border);
+  }
+  .gantt-section-gap { height: 10px; }
+  .gantt-row { display: flex; align-items: center; margin-bottom: 5px; min-height: 28px; }
+  .gantt-row-label {
+    width: 160px;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding-right: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gantt-row-label.phase-label { font-weight: 500; color: var(--text); font-size: 12px; }
+  .gantt-track {
+    flex: 1;
+    position: relative;
+    height: 22px;
+    background: var(--surface2);
+    border-radius: 4px;
+  }
+  .gantt-bar {
+    position: absolute;
+    height: 22px;
+    border-radius: 4px;
+    top: 0;
+    cursor: grab;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: opacity .1s;
+  }
+  .gantt-bar:hover { opacity: .9; }
+  .gantt-bar.dragging { cursor: grabbing; }
+  .gantt-bar-label {
+    pointer-events: none;
+    font-size: 10px;
+    font-weight: 500;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 0 6px;
+    max-width: 100%;
+  }
+  .gantt-resize-l, .gantt-resize-r {
+    position: absolute;
+    top: 0;
+    width: 8px;
+    height: 100%;
+    cursor: ew-resize;
+    z-index: 2;
+  }
+  .gantt-resize-l { left: 0; }
+  .gantt-resize-r { right: 0; }
+  .gantt-grid-line {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 0.5px;
+    background: var(--border);
+    pointer-events: none;
+  }
+  .tooltip {
+    position: fixed;
+    background: var(--surface);
+    border: 0.5px solid var(--border-med);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+    white-space: nowrap;
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .gantt-hint {
+    font-size: 11px;
+    color: var(--text-hint);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 12px;
+  }
+  footer {
+    text-align: center;
+    padding: 24px 32px;
+    font-size: 11px;
+    color: var(--text-hint);
+    font-family: 'DM Mono', monospace;
+    border-top: 0.5px solid var(--border);
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Website Project Tracker</h1>
+    <div class="subtitle">Model shots · Site architecture · Homepage · Launch</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="last-updated">Last updated: <span id="last-updated-date"></span></div>
+  <img src="https://cdn.shopify.com/s/files/1/0770/7089/3249/files/BTSA_BLK_Primary_Logo_Bug-01.png?v=1773185285" alt="Company logo" style="height:44px;width:auto;object-fit:contain;flex-shrink:0;margin-left:16px;">
+</header>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('board')" id="tab-btn-board">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+      Task board
+    </button>
+    <button class="tab" onclick="switchTab('gantt')" id="tab-btn-gantt">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="1" y1="4" x2="10" y2="4"/><line x1="5" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="11" y2="12"/></svg>
+      Gantt chart
+    </button>
+  </div>
+
+  <div id="tab-board">
+    <div class="meta-row">
+      <div class="metric">
+        <div class="metric-label">TOTAL TASKS</div>
+        <div class="metric-value" id="total-count">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">COMPLETE</div>
+        <div class="metric-value" id="done-count" style="color:var(--green)">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">IN PROGRESS</div>
+        <div class="metric-value" id="active-count" style="color:var(--blue)">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">BUDGET LOGGED</div>
+        <div class="metric-value" id="budget-total">$0</div>
+      </div>
+    </div>
+    <div class="phases" id="phases"></div>
+  </div>
+
+  <div id="tab-gantt" style="display:none">
+    <div class="gantt-hint">Drag bars to shift start week &nbsp;·&nbsp; Drag edges to resize duration &nbsp;·&nbsp; Changes save automatically</div>
+    <div class="legend" id="gantt-legend"></div>
+    <div class="gantt-wrap">
+      <div class="gantt-container" id="gantt-container"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Website Project Tracker &nbsp;·&nbsp; All changes versioned via Git &nbsp;·&nbsp; Click any status badge to update
+</footer>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const TOTAL_WEEKS = 11;
+
+const PHASES = [
+  {
+    id:'p1', title:'Phase 1 — Model shots & product pages',
+    short:'Model shots & product pages',
+    color:'#1D9E75', textColor:'#ffffff', startW:1, durW:4,
+    tasks:[
+      {name:'Complete on-body model shots (remaining styles)', owner:'Photo team',   date:'W1–2', status:'active',  budget:''},
+      {name:'Edit & deliver final model shot assets',          owner:'Retoucher',    date:'W2–3', status:'active',  budget:''},
+      {name:'Website team finalizes product page layout',      owner:'Web team',     date:'W1–2', status:'active',  budget:''},
+      {name:'Upload model shots to product pages',             owner:'Web team',     date:'W3–4', status:'soon',    budget:''},
+      {name:'QA review — product pages live check',           owner:'You',          date:'W4',   status:'soon',    budget:''},
+    ]
+  },
+  {
+    id:'p2', title:'Phase 2 — Site architecture & page planning',
+    short:'Site architecture',
+    color:'#378ADD', textColor:'#ffffff', startW:2, durW:3,
+    tasks:[
+      {name:'Audit current site structure & gaps',             owner:'You + web team', date:'W2',   status:'soon',    budget:''},
+      {name:'Define all needed pages',                         owner:'You',            date:'W2–3', status:'pending', budget:''},
+      {name:'Map customer journey & navigation flow',          owner:'You + web team', date:'W3',   status:'pending', budget:''},
+      {name:'Decide on category / collection page strategy',   owner:'You',            date:'W3',   status:'pending', budget:''},
+      {name:'Wireframe key page types',                        owner:'Web team',       date:'W3–4', status:'pending', budget:''},
+    ]
+  },
+  {
+    id:'p3', title:'Phase 3 — Homepage design',
+    short:'Homepage design',
+    color:'#7F77DD', textColor:'#ffffff', startW:4, durW:4,
+    tasks:[
+      {name:'Homepage strategy session (goals, mood, hierarchy)', owner:'You + designer', date:'W4',   status:'pending', budget:''},
+      {name:'Competitive reference review',                        owner:'You',            date:'W4',   status:'pending', budget:''},
+      {name:'Homepage wireframe v1',                               owner:'Designer',       date:'W5',   status:'pending', budget:''},
+      {name:'Homepage copy & content draft',                       owner:'Copywriter',     date:'W5–6', status:'pending', budget:''},
+      {name:'Homepage design mockup',                              owner:'Designer',       date:'W6',   status:'pending', budget:''},
+      {name:'Homepage review & revisions',                         owner:'You',            date:'W6–7', status:'pending', budget:''},
+    ]
+  },
+  {
+    id:'p4', title:'Phase 4 — Build & launch',
+    short:'Build & launch',
+    color:'#BA7517', textColor:'#ffffff', startW:7, durW:4,
+    tasks:[
+      {name:'Build homepage',                         owner:'Web team',       date:'W7–8',  status:'pending', budget:''},
+      {name:'Build new pages (collections, info)',    owner:'Web team',       date:'W7–9',  status:'pending', budget:''},
+      {name:'Content population across all pages',   owner:'You + web team', date:'W8–9',  status:'pending', budget:''},
+      {name:'Full site QA & mobile review',          owner:'Web team',       date:'W9',    status:'pending', budget:''},
+      {name:'Soft launch + team review',             owner:'You',            date:'W10',   status:'pending', budget:''},
+      {name:'Public launch',                         owner:'All',            date:'W10',   status:'pending', budget:''},
+    ]
+  }
+];
+
+const statusLabel = {done:'Done', active:'In progress', soon:'Up next', pending:'Planned'};
+const statusClass  = {done:'b-done', active:'b-active', soon:'b-soon', pending:'b-pending'};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('wpt-state');
+    if (!saved) return;
+    const data = JSON.parse(saved);
+    PHASES.forEach((p, pi) => {
+      if (data[pi]) {
+        p.startW = data[pi].startW ?? p.startW;
+        p.durW   = data[pi].durW   ?? p.durW;
+        p.tasks.forEach((t, ti) => {
+          if (data[pi].tasks && data[pi].tasks[ti]) {
+            t.status = data[pi].tasks[ti].status ?? t.status;
+            t.budget = data[pi].tasks[ti].budget ?? t.budget;
+            t._startW = data[pi].tasks[ti]._startW ?? undefined;
+            t._durW   = data[pi].tasks[ti]._durW   ?? undefined;
+          }
+        });
+      }
+    });
+  } catch(e) {}
+}
+
+function saveState() {
+  const data = PHASES.map(p => ({
+    startW: p.startW, durW: p.durW,
+    tasks: p.tasks.map(t => ({ status: t.status, budget: t.budget, _startW: t._startW, _durW: t._durW }))
+  }));
+  try { localStorage.setItem('wpt-state', JSON.stringify(data)); } catch(e) {}
+  document.getElementById('last-updated-date').textContent = new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'});
+}
+
+function parseBudget(s) {
+  const n = parseFloat((s||'').replace(/[^0-9.]/g,''));
+  return isNaN(n) ? 0 : n;
+}
+function fmtBudget(n) {
+  if (n === 0) return '$0';
+  if (n >= 1000) return '$' + (n/1000).toFixed(1) + 'k';
+  return '$' + Math.round(n);
+}
+
+function updateMetrics() {
+  let total=0, done=0, active=0, budget=0;
+  PHASES.forEach(p => p.tasks.forEach(t => {
+    total++; budget += parseBudget(t.budget);
+    if (t.status === 'done') done++;
+    else if (t.status === 'active') active++;
+  }));
+  document.getElementById('total-count').textContent  = total;
+  document.getElementById('done-count').textContent   = done;
+  document.getElementById('active-count').textContent = active;
+  document.getElementById('budget-total').textContent = fmtBudget(budget);
+}
+
+function renderBoard() {
+  const container = document.getElementById('phases');
+  container.innerHTML = '';
+  PHASES.forEach((phase, pi) => {
+    const isOpen = pi < 2;
+    const block = document.createElement('div');
+    block.className = 'phase-block';
+    block.innerHTML = `
+      <div class="phase-header" onclick="togglePhase(${pi})">
+        <div class="phase-dot" style="background:${phase.color}"></div>
+        <span class="phase-title">${phase.title}</span>
+        <span class="phase-range">W${phase.startW}–W${phase.startW+phase.durW-1}</span>
+        <svg class="phase-chevron${isOpen?' open':''}" id="chev-${pi}" viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="2,4 6,8 10,4"/></svg>
+      </div>
+      <div class="phase-body" id="body-${pi}" style="${isOpen?'':'display:none'}">
+        <div class="col-heads"><span>Task</span><span>Owner</span><span>Timeline</span><span>Budget</span><span>Status</span></div>
+        ${phase.tasks.map((t, ti) => `
+          <div class="task-row">
+            <span class="task-name">${t.name}</span>
+            <span class="task-owner">${t.owner}</span>
+            <span class="task-date">${t.date}</span>
+            <span class="budget-cell"><input type="text" placeholder="$—" value="${t.budget}" onchange="setBudget(${pi},${ti},this.value)" aria-label="Budget for ${t.name}"></span>
+            <span class="badge ${statusClass[t.status]}" onclick="cycleStatus(${pi},${ti})" title="Click to update status">${statusLabel[t.status]}</span>
+          </div>
+        `).join('')}
+        <div class="hint-row">Click any status badge to cycle · Click budget field to edit</div>
+      </div>`;
+    container.appendChild(block);
+  });
+  updateMetrics();
+}
+
+function togglePhase(pi) {
+  const b = document.getElementById('body-' + pi);
+  const c = document.getElementById('chev-' + pi);
+  const open = b.style.display !== 'none';
+  b.style.display = open ? 'none' : '';
+  c.classList.toggle('open', !open);
+}
+
+function cycleStatus(pi, ti) {
+  const order = ['pending','soon','active','done'];
+  const t = PHASES[pi].tasks[ti];
+  t.status = order[(order.indexOf(t.status)+1) % order.length];
+  saveState(); renderBoard();
+}
+
+function setBudget(pi, ti, val) {
+  PHASES[pi].tasks[ti].budget = val;
+  saveState(); updateMetrics();
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-board').style.display = tab === 'board' ? '' : 'none';
+  document.getElementById('tab-gantt').style.display = tab === 'gantt' ? '' : 'none';
+  document.getElementById('tab-btn-board').classList.toggle('active', tab === 'board');
+  document.getElementById('tab-btn-gantt').classList.toggle('active', tab === 'gantt');
+  if (tab === 'gantt') renderGantt();
+}
+
+function renderGantt() {
+  const gc = document.getElementById('gantt-container');
+  gc.innerHTML = '';
+  const trackW = gc.offsetWidth > 0 ? gc.offsetWidth - 160 : 540;
+  const wk = trackW / TOTAL_WEEKS;
+
+  const legend = document.getElementById('gantt-legend');
+  legend.innerHTML = PHASES.map(p =>
+    `<span class="legend-item"><span class="legend-dot" style="background:${p.color}"></span>${p.short}</span>`
+  ).join('');
+
+  const header = document.createElement('div');
+  header.className = 'gantt-header';
+  header.innerHTML = `<div class="gantt-label-col"></div><div class="gantt-weeks">${
+    Array.from({length:TOTAL_WEEKS}, (_,i) =>
+      `<div class="gantt-week-cell">W${i+1}</div>`
+    ).join('')
+  }</div>`;
+  gc.appendChild(header);
+
+  PHASES.forEach((phase, pi) => {
+    const gap = document.createElement('div');
+    gap.className = 'gantt-section-gap';
+    gc.appendChild(gap);
+
+    const phRow = document.createElement('div');
+    phRow.className = 'gantt-row';
+    const phLabel = document.createElement('div');
+    phLabel.className = 'gantt-row-label phase-label';
+    phLabel.textContent = 'Phase ' + (pi+1);
+    phLabel.title = phase.title;
+    const phTrack = document.createElement('div');
+    phTrack.className = 'gantt-track';
+    for (let w=0; w<TOTAL_WEEKS; w++) {
+      const gl = document.createElement('div');
+      gl.className = 'gantt-grid-line';
+      gl.style.left = (w*wk) + 'px';
+      phTrack.appendChild(gl);
+    }
+    phTrack.appendChild(makeBar(phase, pi, -1, wk, phase.color, phase.textColor, true));
+    phRow.appendChild(phLabel);
+    phRow.appendChild(phTrack);
+    gc.appendChild(phRow);
+
+    phase.tasks.forEach((task, ti) => {
+      if (!task._startW) task._startW = Math.min(phase.startW + Math.floor(ti * phase.durW / Math.max(phase.tasks.length,1)), TOTAL_WEEKS);
+      if (!task._durW)   task._durW   = Math.max(1, Math.min(2, TOTAL_WEEKS - task._startW + 1));
+
+      const tRow = document.createElement('div');
+      tRow.className = 'gantt-row';
+      const tLabel = document.createElement('div');
+      tLabel.className = 'gantt-row-label';
+      tLabel.textContent = task.name;
+      tLabel.title = task.name;
+      const tTrack = document.createElement('div');
+      tTrack.className = 'gantt-track';
+      for (let w=0; w<TOTAL_WEEKS; w++) {
+        const gl = document.createElement('div');
+        gl.className = 'gantt-grid-line';
+        gl.style.left = (w*wk) + 'px';
+        tTrack.appendChild(gl);
+      }
+      tTrack.appendChild(makeBar(task, pi, ti, wk, phase.color + '55', phase.textColor, false));
+      tRow.appendChild(tLabel);
+      tRow.appendChild(tTrack);
+      gc.appendChild(tRow);
+    });
+  });
+}
+
+function makeBar(item, pi, ti, wk, color, textColor, isPhase) {
+  const sw  = isPhase ? item.startW : item._startW;
+  const dw  = isPhase ? item.durW   : item._durW;
+  const bar = document.createElement('div');
+  bar.className = 'gantt-bar';
+  bar.style.left      = ((sw-1)*wk) + 'px';
+  bar.style.width     = (dw*wk - 2) + 'px';
+  bar.style.background = color;
+  if (!isPhase) {
+    bar.style.border = '0.5px solid ' + color.replace('55','bb');
+  }
+
+  const lbl = document.createElement('span');
+  lbl.className = 'gantt-bar-label';
+  lbl.style.color = isPhase ? textColor : 'var(--text-muted)';
+  lbl.textContent = isPhase ? item.short || item.title : item.name;
+  bar.appendChild(lbl);
+
+  const rl = document.createElement('div'); rl.className = 'gantt-resize-l';
+  const rr = document.createElement('div'); rr.className = 'gantt-resize-r';
+  bar.appendChild(rl); bar.appendChild(rr);
+
+  setupDrag(bar, rl, rr, item, pi, ti, wk, isPhase);
+  return bar;
+}
+
+function setupDrag(bar, rl, rr, item, pi, ti, wk, isPhase) {
+  let dragType=null, startX=0, origStart=0, origDur=0;
+
+  function getStart() { return isPhase ? item.startW : item._startW; }
+  function getDur()   { return isPhase ? item.durW   : item._durW; }
+  function setStart(v) { if(isPhase) item.startW=v; else item._startW=v; }
+  function setDur(v)   { if(isPhase) item.durW=v;   else item._durW=v; }
+
+  function onDown(e, type) {
+    e.preventDefault();
+    dragType = type;
+    startX   = e.clientX;
+    origStart = getStart();
+    origDur   = getDur();
+    bar.classList.add('dragging');
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }
+
+  bar.addEventListener('mousedown', e => { if (e.target===rl||e.target===rr) return; onDown(e,'move'); });
+  rl.addEventListener('mousedown',  e => onDown(e,'left'));
+  rr.addEventListener('mousedown',  e => onDown(e,'right'));
+
+  function onMove(e) {
+    const dx = e.clientX - startX;
+    const dw = Math.round(dx / wk);
+    if (dragType === 'move') {
+      setStart(Math.max(1, Math.min(TOTAL_WEEKS - getDur() + 1, origStart + dw)));
+    } else if (dragType === 'right') {
+      setDur(Math.max(1, Math.min(TOTAL_WEEKS - origStart + 1, origDur + dw)));
+    } else if (dragType === 'left') {
+      const ns = Math.max(1, Math.min(origStart + origDur - 1, origStart + dw));
+      const nd = origDur - (ns - origStart);
+      setStart(ns); setDur(Math.max(1, nd));
+    }
+    bar.style.left  = ((getStart()-1)*wk) + 'px';
+    bar.style.width = (getDur()*wk - 2) + 'px';
+    const tt = document.getElementById('tooltip');
+    tt.style.display = 'block';
+    tt.style.left = (e.clientX + 12) + 'px';
+    tt.style.top  = (e.clientY - 32) + 'px';
+    tt.textContent = `W${getStart()} → W${getStart()+getDur()-1}  (${getDur()}w)`;
+  }
+
+  function onUp() {
+    bar.classList.remove('dragging');
+    dragType = null;
+    document.getElementById('tooltip').style.display = 'none';
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    saveState();
+  }
+}
+
+loadState();
+renderBoard();
+document.getElementById('last-updated-date').textContent = new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+</script>
+</body>
+</html>
